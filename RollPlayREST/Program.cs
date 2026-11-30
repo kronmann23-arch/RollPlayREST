@@ -23,11 +23,16 @@ builder.Services.AddScoped(typeof(IRepository<DiceGame>), typeof(DiceGameReposit
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<RollPlayDbContext>();
+    db.Database.Migrate();
+}
+
 if (app.Environment.IsDevelopment())
 {
-app.UseSwagger();
-app.UseSwaggerUI();
-    //app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI();
 }
 
 app.UseHttpsRedirection();
@@ -37,4 +42,3 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
- 
