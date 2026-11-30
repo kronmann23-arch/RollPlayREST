@@ -7,5 +7,5 @@
         public int PlayerNumber { get; set; }
         public int Value { get; set; }
         public DateTime RolledAt { get; set; } = DateTime.UtcNow;
-    }
+    } 
 }
