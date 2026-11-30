@@ -10,8 +10,8 @@ namespace RollPlayREST.Controllers
     [ApiController]
     public class DiceGameController : ControllerBase
     {
-        private readonly DiceGameRepository _repository;
-        public DiceGameController(DiceGameRepository repository)
+        private readonly IRepository<DiceGame> _repository;
+        public DiceGameController(IRepository<DiceGame> repository)
         {
             _repository = repository;
         }
