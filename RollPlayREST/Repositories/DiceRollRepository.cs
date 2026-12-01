@@ -16,7 +16,7 @@ namespace RollPlayREST.Repositories
         }
         public IEnumerable<DiceRoll> GetAll()
         {
-            throw new NotImplementedException();
+            return _context.DiceRolls.ToList();
         }
         public DiceRoll Add(DiceRoll diceRoll)
         {

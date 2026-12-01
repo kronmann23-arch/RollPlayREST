@@ -15,10 +15,17 @@ namespace RollPlayREST.Controllers
             _diceRollRepository = diceRollRepository;
         }
 
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         [HttpGet]
-        public IEnumerable<string> Get()
+        public ActionResult<IEnumerable<DiceRoll>> Get()
         {
-            return new string[] { "value1", "value2" };
+            IEnumerable<DiceRoll> diceRolls = _diceRollRepository.GetAll();
+            if (diceRolls == null || diceRolls.Count() == 0)
+            {
+                return NoContent();
+            }
+            return Ok(diceRolls);
         }
 
         [ProducesResponseType(StatusCodes.Status201Created)]
