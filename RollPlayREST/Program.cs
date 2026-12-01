@@ -20,6 +20,7 @@ builder.Services.AddDbContext<RollPlayDbContext>(
 
 builder.Services.AddScoped(typeof(IRepository<Dice>), typeof(DiceRepository));
 builder.Services.AddScoped(typeof(IRepository<DiceGame>), typeof(DiceGameRepository));
+builder.Services.AddScoped(typeof(IRepository<DiceRoll>), typeof(DiceRollRepository));
 
 var app = builder.Build();
 
