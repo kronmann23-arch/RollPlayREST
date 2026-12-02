@@ -35,6 +35,62 @@ namespace XunitTestRollPlay
         }
 
         [Fact]
+        public void Test_GetAll_DiceGames()
+        {
+            // Arrange
+            var options = new DbContextOptionsBuilder<RollPlayDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            using var context = new RollPlayDbContext(options);
+            var repository = new DiceGameRepository(context);
+            repository.Add(new DiceGame { Players = new List<User>(), NumberOfDice = new List<Dice> { new Dice { Sides = 6 } } });
+            repository.Add(new DiceGame { Players = new List<User>(), NumberOfDice = new List<Dice>() });
+
+            // Act
+            var allGames = repository.GetAll();
+
+            // Assert
+            Assert.Equal(2, allGames.Count());
+        }
+
+        [Fact]
+        public void Test_Get_DiceGame_ById_IncludesDice()
+        {
+            // Arrange
+            var options = new DbContextOptionsBuilder<RollPlayDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            using var context = new RollPlayDbContext(options);
+            var repository = new DiceGameRepository(context);
+            var added = repository.Add(new DiceGame { Players = new List<User>(), NumberOfDice = new List<Dice> { new Dice { Sides = 6 } } });
+
+            // Act
+            var game = repository.Get(added.Id);
+
+            // Assert
+            Assert.NotNull(game);
+            Assert.Equal(added.Id, game.Id);
+            Assert.Single(game.NumberOfDice);
+        }
+
+        [Fact]
+        public void Test_Get_Nonexistent_DiceGame_ReturnsNull()
+        {
+            // Arrange
+            var options = new DbContextOptionsBuilder<RollPlayDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            using var context = new RollPlayDbContext(options);
+            var repository = new DiceGameRepository(context);
+
+            // Act
+            var game = repository.Get(999);
+
+            // Assert
+            Assert.Null(game);
+        }
+
+        [Fact]
         public void Test_GetAll_DiceRolls()
         {
             // Arrange

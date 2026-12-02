@@ -1,4 +1,5 @@
-﻿using RollPlayREST.Datas;
+﻿using Microsoft.EntityFrameworkCore;
+using RollPlayREST.Datas;
 using RollPlayREST.Models;
 
 namespace RollPlayREST.Repositories
@@ -10,13 +11,19 @@ namespace RollPlayREST.Repositories
         {
             _context = context;
         }
-        public DiceGame Get(int id) 
+        public DiceGame? Get(int id)
         {
-            throw new NotImplementedException();
+            return _context.DiceGame
+                .Include(g => g.Players)
+                .Include(g => g.NumberOfDice)
+                .FirstOrDefault(g => g.Id == id);
         }
         public IEnumerable<DiceGame> GetAll()
         {
-            throw new NotImplementedException();
+            return _context.DiceGame
+                .Include(g => g.Players)
+                .Include(g => g.NumberOfDice)
+                .ToList();
         }
         public DiceGame Add(DiceGame o)
         {

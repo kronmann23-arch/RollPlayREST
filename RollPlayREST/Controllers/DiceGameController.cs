@@ -16,17 +16,31 @@ namespace RollPlayREST.Controllers
             _repository = repository;
         }
         // GET: api/<DiceGameController>
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         [HttpGet]
-        public IEnumerable<string> Get()
+        public ActionResult<IEnumerable<DiceGame>> Get()
         {
-            return new string[] { "value1", "value2" };
+            IEnumerable<DiceGame> games = _repository.GetAll();
+            if (!games.Any())
+            {
+                return NoContent();
+            }
+            return Ok(games);
         }
 
         // GET api/<DiceGameController>/5
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [HttpGet("{id}")]
-        public string Get(int id)
+        public ActionResult<DiceGame> Get(int id)
         {
-            return "value";
+            DiceGame? game = _repository.Get(id);
+            if (game == null)
+            {
+                return NotFound($"DiceGame with id {id} was not found");
+            }
+            return Ok(game);
         }
 
         // POST api/<DiceGameController>
