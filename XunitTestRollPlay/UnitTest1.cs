@@ -146,5 +146,33 @@ namespace XunitTestRollPlay
             Assert.NotNull(allDiceRolls);
             Assert.Empty(allDiceRolls);
         }
+
+        [Fact]
+        public void Test_Choose_Multiple_Dice()
+        {
+            // Arrange
+            var options = new DbContextOptionsBuilder<RollPlayDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            using var context = new RollPlayDbContext(options);
+            var repository = new DiceGameRepository(context);
+            var game = new DiceGame
+            {
+                Id = 1,
+                Players = new List<User>(),
+                NumberOfDice = new List<Dice>
+                {
+                    new Dice { Sides = 6 },
+                    new Dice { Sides = 6 },
+                    new Dice { Sides = 6 }
+                }
+            };
+            repository.Add(game);
+            // Act
+            var retrievedGame = repository.Get(game.Id);
+            // Assert
+            Assert.NotNull(retrievedGame);
+            Assert.Equal(3, retrievedGame.NumberOfDice.Count);
+        }
     }
 }
