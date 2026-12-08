@@ -174,5 +174,35 @@ namespace XunitTestRollPlay
             Assert.NotNull(retrievedGame);
             Assert.Equal(3, retrievedGame.NumberOfDice.Count);
         }
+
+        [Fact]
+        public void Test_ChooseNumberOfSides()
+        {
+            // Arrange
+            var options = new DbContextOptionsBuilder<RollPlayDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            using var context = new RollPlayDbContext(options);
+            var repository = new DiceGameRepository(context);
+            var game = new DiceGame
+            {
+                Id = 1,
+                Players = new List<User>(),
+                NumberOfDice = new List<Dice>
+                {
+                    new Dice { Sides = 4 },
+                    new Dice { Sides = 8 },
+                    new Dice { Sides = 12 }
+                }
+            };
+            repository.Add(game);
+            // Act
+            var retrievedGame = repository.Get(game.Id);
+            // Assert
+            Assert.NotNull(retrievedGame);
+            Assert.Equal(4, retrievedGame.NumberOfDice[0].Sides);
+            Assert.Equal(8, retrievedGame.NumberOfDice[1].Sides);
+            Assert.Equal(12, retrievedGame.NumberOfDice[2].Sides);
+        }
     }
 }
