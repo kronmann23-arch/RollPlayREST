@@ -72,6 +72,14 @@ namespace RollPlayREST.Migrations
                     b.Property<int>("CurrentplayerId")
                         .HasColumnType("int");
 
+                    b.Property<string>("EndCondition")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("EndConditionValue")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.ToTable("DiceGame");

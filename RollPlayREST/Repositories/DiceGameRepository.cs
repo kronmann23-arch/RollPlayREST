@@ -27,6 +27,16 @@ namespace RollPlayREST.Repositories
         }
         public DiceGame Add(DiceGame o)
         {
+            if (!DiceGame.EndConditions.Contains(o.EndCondition))
+            {
+                throw new ArgumentException($"EndCondition must be one of: {string.Join(", ", DiceGame.EndConditions)}");
+            }
+
+            if (o.EndConditionValue < 1)
+            {
+                throw new ArgumentException("EndConditionValue must be at least 1");
+            }
+
             _context.DiceGame.Add(o);
             _context.SaveChanges();
             return o;

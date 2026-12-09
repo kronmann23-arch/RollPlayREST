@@ -95,6 +95,89 @@ namespace XunitTestRollPlay
         }
 
         [Fact]
+        public void Test_Add_DiceGame_DefaultsToTargetScore50()
+        {
+            // Arrange
+            var options = new DbContextOptionsBuilder<RollPlayDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            using var context = new RollPlayDbContext(options);
+            var repository = new DiceGameRepository(context);
+
+            // Act
+            var added = repository.Add(new DiceGame { Players = new List<User>(), NumberOfDice = new List<Dice>() });
+
+            // Assert
+            var game = repository.Get(added.Id);
+            Assert.NotNull(game);
+            Assert.Equal(DiceGame.TargetScore, game.EndCondition);
+            Assert.Equal(50, game.EndConditionValue);
+        }
+
+        [Fact]
+        public void Test_Add_DiceGame_StoresRoundLimit()
+        {
+            // Arrange
+            var options = new DbContextOptionsBuilder<RollPlayDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            using var context = new RollPlayDbContext(options);
+            var repository = new DiceGameRepository(context);
+
+            // Act
+            var added = repository.Add(new DiceGame
+            {
+                Players = new List<User>(),
+                NumberOfDice = new List<Dice>(),
+                EndCondition = DiceGame.RoundLimit,
+                EndConditionValue = 5
+            });
+
+            // Assert
+            var game = repository.Get(added.Id);
+            Assert.NotNull(game);
+            Assert.Equal(DiceGame.RoundLimit, game.EndCondition);
+            Assert.Equal(5, game.EndConditionValue);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("first-to-ten")]
+        [InlineData("Round-Limit")]
+        public void Test_Add_DiceGame_UnknownEndCondition_Throws(string endCondition)
+        {
+            // Arrange
+            var options = new DbContextOptionsBuilder<RollPlayDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            using var context = new RollPlayDbContext(options);
+            var repository = new DiceGameRepository(context);
+            var game = new DiceGame { Players = new List<User>(), NumberOfDice = new List<Dice>(), EndCondition = endCondition };
+
+            // Act & Assert
+            Assert.Throws<ArgumentException>(() => repository.Add(game));
+            Assert.Empty(context.DiceGame);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-3)]
+        public void Test_Add_DiceGame_EndConditionValueBelowOne_Throws(int endConditionValue)
+        {
+            // Arrange
+            var options = new DbContextOptionsBuilder<RollPlayDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            using var context = new RollPlayDbContext(options);
+            var repository = new DiceGameRepository(context);
+            var game = new DiceGame { Players = new List<User>(), NumberOfDice = new List<Dice>(), EndConditionValue = endConditionValue };
+
+            // Act & Assert
+            Assert.Throws<ArgumentException>(() => repository.Add(game));
+            Assert.Empty(context.DiceGame);
+        }
+
+        [Fact]
         public void Test_GetAll_DiceRolls()
         {
             // Arrange
