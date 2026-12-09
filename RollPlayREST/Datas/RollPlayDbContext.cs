@@ -16,5 +16,16 @@ namespace RollPlayREST.Datas
         public DbSet<DiceGame> DiceGames { get; set; } = null!;
         public DbSet<DiceRoll> DiceRolls { get; set; } = null!;
 
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            // A user can play in many games and a game has many players, so EF Core
+            // stores the link in a join table instead of a DiceGameId column on Users
+            modelBuilder.Entity<DiceGame>()
+                .HasMany(g => g.Players)
+                .WithMany();
+        }
+
     }
 }

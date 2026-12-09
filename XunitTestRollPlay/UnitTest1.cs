@@ -174,5 +174,36 @@ namespace XunitTestRollPlay
             Assert.NotNull(retrievedGame);
             Assert.Equal(3, retrievedGame.NumberOfDice.Count);
         }
+
+        [Fact]
+        public void Test_SameUser_InTwoGames_StaysInBoth()
+        {
+            // Arrange
+            var options = new DbContextOptionsBuilder<RollPlayDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            int firstGameId;
+            int secondGameId;
+            using (var context = new RollPlayDbContext(options))
+            {
+                var repository = new DiceGameRepository(context);
+                var user = new User { Username = "frederik", Password = "hemmeligt123" };
+
+                // Act
+                var firstGame = repository.Add(new DiceGame { Players = new List<User> { user }, NumberOfDice = new List<Dice>() });
+                var secondGame = repository.Add(new DiceGame { Players = new List<User> { user }, NumberOfDice = new List<Dice>() });
+                firstGameId = firstGame.Id;
+                secondGameId = secondGame.Id;
+            }
+
+            // Assert
+            using (var context = new RollPlayDbContext(options))
+            {
+                var repository = new DiceGameRepository(context);
+                Assert.Single(repository.Get(firstGameId)!.Players);
+                Assert.Single(repository.Get(secondGameId)!.Players);
+                Assert.Single(context.Users);
+            }
+        }
     }
 }
