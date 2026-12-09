@@ -5,6 +5,7 @@ using Microsoft.OpenApi;
 using RollPlayREST.Datas;
 using RollPlayREST.Models;
 using RollPlayREST.Repositories;
+using RollPlayREST.Services;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -41,9 +42,10 @@ builder.Services.AddDbContext<RollPlayDbContext>(
     options => options.UseSqlServer(connectionString)
 );
 
-builder.Services.AddScoped(typeof(IRepository<Dice>), typeof(DiceRepository));
 builder.Services.AddScoped(typeof(IRepository<DiceGame>), typeof(DiceGameRepository));
 builder.Services.AddScoped(typeof(IRepository<DiceRoll>), typeof(DiceRollRepository));
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddSingleton<PasswordService>();
 
 // CORS: allow the Vue frontend (configured in appsettings.json under Cors:AllowedOrigins)
 const string FrontendCorsPolicy = "Frontend";
