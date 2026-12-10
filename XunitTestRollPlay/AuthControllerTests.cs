@@ -18,10 +18,8 @@ namespace XunitTestRollPlay
             using var context = TestDb.CreateContext();
             var controller = new AuthController(new UserRepository(context), new PasswordService(), CreateTokenService());
             var request = new RegisterRequest { Username = "frederik", Password = "hemmeligt123" };
-
             // Act
             var result = controller.Register(request);
-
             // Assert
             var created = Assert.IsType<CreatedResult>(result);
             var body = JsonSerializer.Serialize(created.Value);
@@ -39,10 +37,8 @@ namespace XunitTestRollPlay
             var passwordService = new PasswordService();
             var controller = new AuthController(new UserRepository(context), passwordService, CreateTokenService());
             var request = new RegisterRequest { Username = "frederik", Password = "hemmeligt123" };
-
             // Act
             controller.Register(request);
-
             // Assert
             var storedUser = context.Users.Single();
             Assert.NotEqual("hemmeligt123", storedUser.PasswordHash);
@@ -56,10 +52,8 @@ namespace XunitTestRollPlay
             using var context = TestDb.CreateContext();
             var controller = new AuthController(new UserRepository(context), new PasswordService(), CreateTokenService());
             controller.Register(new RegisterRequest { Username = "frederik", Password = "hemmeligt123" });
-
             // Act
             var result = controller.Register(new RegisterRequest { Username = "frederik", Password = "andet456" });
-
             // Assert
             var badRequest = Assert.IsType<BadRequestObjectResult>(result);
             Assert.False(string.IsNullOrWhiteSpace(badRequest.Value as string));
@@ -79,10 +73,8 @@ namespace XunitTestRollPlay
             using var context = TestDb.CreateContext();
             var controller = new AuthController(new UserRepository(context), new PasswordService(), CreateTokenService());
             var request = new RegisterRequest { Username = username!, Password = password! };
-
             // Act
             var result = controller.Register(request);
-
             // Assert
             var badRequest = Assert.IsType<BadRequestObjectResult>(result);
             Assert.False(string.IsNullOrWhiteSpace(badRequest.Value as string));
@@ -100,10 +92,8 @@ namespace XunitTestRollPlay
                 Username = new string('a', User.UsernameMaxLength + 1),
                 Password = "hemmeligt123"
             };
-
             // Act
             var result = controller.Register(request);
-
             // Assert
             Assert.IsType<BadRequestObjectResult>(result);
             Assert.Empty(context.Users);
@@ -116,10 +106,8 @@ namespace XunitTestRollPlay
             using var context = TestDb.CreateContext();
             var controller = new AuthController(new UserRepository(context), new PasswordService(), CreateTokenService());
             controller.Register(new RegisterRequest { Username = "frederik", Password = "hemmeligt123" });
-
             // Act
             var result = controller.Login(new LoginRequest { Username = "frederik", Password = "hemmeligt123" });
-
             // Assert
             var ok = Assert.IsType<OkObjectResult>(result);
             var body = JsonDocument.Parse(JsonSerializer.Serialize(ok.Value)).RootElement;
@@ -136,19 +124,16 @@ namespace XunitTestRollPlay
             using var context = TestDb.CreateContext();
             var controller = new AuthController(new UserRepository(context), new PasswordService(), CreateTokenService());
             controller.Register(new RegisterRequest { Username = "frederik", Password = "hemmeligt123" });
-
             // Act
             var wrongPassword = controller.Login(new LoginRequest { Username = "frederik", Password = "forkert123" });
             var unknownUser = controller.Login(new LoginRequest { Username = "ukendt", Password = "hemmeligt123" });
-
-            // Assert: the same answer for both, so nobody can tell which usernames exist
+            // Assert
             var wrongPasswordResult = Assert.IsType<UnauthorizedObjectResult>(wrongPassword);
             var unknownUserResult = Assert.IsType<UnauthorizedObjectResult>(unknownUser);
             Assert.Equal("Forkert brugernavn eller adgangskode", wrongPasswordResult.Value);
             Assert.Equal(wrongPasswordResult.Value, unknownUserResult.Value);
         }
 
-        // Login needs a token service; tests use a fixed key of at least 32 characters (HS256 needs 256 bits)
         private static TokenService CreateTokenService()
         {
             var configuration = new ConfigurationBuilder()

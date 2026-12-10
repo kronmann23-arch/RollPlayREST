@@ -9,10 +9,8 @@ namespace XunitTestRollPlay
         {
             // Arrange
             var passwordService = new PasswordService();
-
             // Act
             var hash = passwordService.HashPassword("hemmeligt123");
-
             // Assert
             Assert.False(string.IsNullOrWhiteSpace(hash));
             Assert.NotEqual("hemmeligt123", hash);
@@ -24,11 +22,9 @@ namespace XunitTestRollPlay
         {
             // Arrange
             var passwordService = new PasswordService();
-
             // Act
             var firstHash = passwordService.HashPassword("hemmeligt123");
             var secondHash = passwordService.HashPassword("hemmeligt123");
-
             // Assert
             Assert.NotEqual(firstHash, secondHash);
         }
@@ -39,10 +35,8 @@ namespace XunitTestRollPlay
             // Arrange
             var passwordService = new PasswordService();
             var hash = passwordService.HashPassword("hemmeligt123");
-
             // Act
             var isValid = passwordService.VerifyPassword(hash, "hemmeligt123");
-
             // Assert
             Assert.True(isValid);
         }
@@ -53,10 +47,8 @@ namespace XunitTestRollPlay
             // Arrange
             var passwordService = new PasswordService();
             var hash = passwordService.HashPassword("hemmeligt123");
-
             // Act
             var isValid = passwordService.VerifyPassword(hash, "forkert123");
-
             // Assert
             Assert.False(isValid);
         }

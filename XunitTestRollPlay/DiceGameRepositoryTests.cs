@@ -19,10 +19,8 @@ namespace XunitTestRollPlay
                 Players = new List<User>(),
                 NumberOfDice = new List<Dice>()
             };
-
             // Act
             var addedGame = repository.Add(game);
-
             // Assert
             Assert.NotNull(addedGame);
             Assert.Equal(game.Id, addedGame.Id);
@@ -37,10 +35,8 @@ namespace XunitTestRollPlay
             var repository = new DiceGameRepository(context);
             repository.Add(new DiceGame { Players = new List<User>(), NumberOfDice = new List<Dice> { new Dice { Sides = 6 } } });
             repository.Add(new DiceGame { Players = new List<User>(), NumberOfDice = new List<Dice>() });
-
             // Act
             var allGames = repository.GetAll();
-
             // Assert
             Assert.Equal(2, allGames.Count());
         }
@@ -52,10 +48,8 @@ namespace XunitTestRollPlay
             using var context = TestDb.CreateContext();
             var repository = new DiceGameRepository(context);
             var added = repository.Add(new DiceGame { Players = new List<User>(), NumberOfDice = new List<Dice> { new Dice { Sides = 6 } } });
-
             // Act
             var game = repository.Get(added.Id);
-
             // Assert
             Assert.NotNull(game);
             Assert.Equal(added.Id, game.Id);
@@ -68,10 +62,8 @@ namespace XunitTestRollPlay
             // Arrange
             using var context = TestDb.CreateContext();
             var repository = new DiceGameRepository(context);
-
             // Act
             var game = repository.Get(999);
-
             // Assert
             Assert.Null(game);
         }
@@ -104,7 +96,6 @@ namespace XunitTestRollPlay
         [Fact]
         public void Test_SameUser_InTwoGames_StaysInBoth()
         {
-            // Arrange: two contexts on the same database, so the assert reads what was really saved
             var options = TestDb.CreateOptions();
             int firstGameId;
             int secondGameId;
@@ -112,7 +103,6 @@ namespace XunitTestRollPlay
             {
                 var repository = new DiceGameRepository(context);
                 var user = new User { Username = "frederik", PasswordHash = "hash1" };
-
                 // Act
                 var firstGame = repository.Add(new DiceGame { Players = new List<User> { user }, NumberOfDice = new List<Dice>() });
                 var secondGame = repository.Add(new DiceGame { Players = new List<User> { user }, NumberOfDice = new List<Dice>() });

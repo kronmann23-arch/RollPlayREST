@@ -3,7 +3,6 @@ using RollPlayREST.Datas;
 
 namespace XunitTestRollPlay
 {
-    // Each call gives a new, empty in-memory database, so tests never share data
     internal static class TestDb
     {
         public static DbContextOptions<RollPlayDbContext> CreateOptions()

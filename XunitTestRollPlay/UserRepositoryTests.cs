@@ -13,10 +13,8 @@ namespace XunitTestRollPlay
             var repository = new UserRepository(context);
             repository.Add(new User { Username = "frederik", PasswordHash = "hash1" });
             repository.Add(new User { Username = "maria", PasswordHash = "hash2" });
-
             // Act
             var user = repository.GetByUsername("maria");
-
             // Assert
             Assert.NotNull(user);
             Assert.Equal("maria", user.Username);
@@ -30,10 +28,8 @@ namespace XunitTestRollPlay
             using var context = TestDb.CreateContext();
             var repository = new UserRepository(context);
             repository.Add(new User { Username = "frederik", PasswordHash = "hash1" });
-
             // Act
             var user = repository.GetByUsername("kasper");
-
             // Assert
             Assert.Null(user);
         }
@@ -45,7 +41,6 @@ namespace XunitTestRollPlay
             using var context = TestDb.CreateContext();
             var repository = new UserRepository(context);
             repository.Add(new User { Username = "frederik", PasswordHash = "hash1" });
-
             // Act & Assert
             Assert.ThrowsAny<ArgumentException>(
                 () => repository.Add(new User { Username = "frederik", PasswordHash = "hash2" }));

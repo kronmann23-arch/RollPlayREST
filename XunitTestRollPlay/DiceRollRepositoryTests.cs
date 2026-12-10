@@ -36,7 +36,6 @@ namespace XunitTestRollPlay
 
             // Act
             var allDiceRolls = repository.GetAll();
-
             // Assert
             Assert.NotNull(allDiceRolls);
             Assert.Equal(2, allDiceRolls.Count());
