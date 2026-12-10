@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using RollPlayREST.Datas;
@@ -70,6 +71,23 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
+    // Keep claim names as they are in the token ("jti", "sub"), instead of mapping them to long URIs
+    options.MapInboundClaims = false;
+
+    // Reject tokens that were logged out (POST /api/Auth/logout)
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = context =>
+        {
+            var tokenService = context.HttpContext.RequestServices.GetRequiredService<TokenService>();
+            if (context.SecurityToken is JsonWebToken token && tokenService.IsRevoked(token.Id))
+            {
+                context.Fail("Token er logget ud");
+            }
+            return Task.CompletedTask;
+        }
+    };
+
     options.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuer = true,

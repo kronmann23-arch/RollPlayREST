@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -14,6 +15,7 @@ namespace RollPlayREST.Services
         private readonly string _issuer;
         private readonly string _audience;
         private readonly SymmetricSecurityKey _key;
+        private readonly ConcurrentDictionary<string, DateTime> _revokedTokens = new();
 
         public TokenService(IConfiguration configuration)
         {
@@ -30,7 +32,9 @@ namespace RollPlayREST.Services
                 Subject = new ClaimsIdentity(new[]
                 {
                     new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-                    new Claim(JwtRegisteredClaimNames.UniqueName, user.Username)
+                    new Claim(JwtRegisteredClaimNames.UniqueName, user.Username),
+                    // A unique id per token, so logout can revoke exactly this token
+                    new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
                 }),
                 Issuer = _issuer,
                 Audience = _audience,
@@ -39,6 +43,30 @@ namespace RollPlayREST.Services
             };
 
             return new JsonWebTokenHandler().CreateToken(descriptor);
+        }
+
+        // Logged-out token ids, kept until the token would have expired anyway. In memory only:
+        // an API restart forgets them, so a logged-out token works again until it expires (at most 2 hours).
+        public void Revoke(string tokenId, DateTime expiresUtc)
+        {
+            RemoveExpiredRevocations();
+            _revokedTokens[tokenId] = expiresUtc;
+        }
+
+        public bool IsRevoked(string tokenId)
+        {
+            return _revokedTokens.TryGetValue(tokenId, out var expiresUtc) && expiresUtc > DateTime.UtcNow;
+        }
+
+        private void RemoveExpiredRevocations()
+        {
+            foreach (var (tokenId, expiresUtc) in _revokedTokens)
+            {
+                if (expiresUtc <= DateTime.UtcNow)
+                {
+                    _revokedTokens.TryRemove(tokenId, out _);
+                }
+            }
         }
     }
 }

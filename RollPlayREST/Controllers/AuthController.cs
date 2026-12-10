@@ -1,5 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.JsonWebTokens;
 using RollPlayREST.Models;
 using RollPlayREST.Repositories;
 using RollPlayREST.Services;
@@ -94,6 +97,31 @@ namespace RollPlayREST.Controllers
                 Token = _tokenService.CreateToken(user),
                 user.Username
             });
+        }
+
+        // POST api/Auth/logout (send the token as "Authorization: Bearer <token>")
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [Authorize]
+        [HttpPost("logout")]
+        public IActionResult Logout()
+        {
+            string? tokenId = User.FindFirstValue(JwtRegisteredClaimNames.Jti);
+            // Tokens issued before logout existed have no id; the frontend forgets them, which is all we can do
+            if (tokenId != null)
+            {
+                _tokenService.Revoke(tokenId, GetExpiry());
+            }
+
+            return NoContent();
+        }
+
+        private DateTime GetExpiry()
+        {
+            string? exp = User.FindFirstValue(JwtRegisteredClaimNames.Exp);
+            return long.TryParse(exp, out long seconds)
+                ? DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime
+                : DateTime.UtcNow.AddHours(2);
         }
     }
 }

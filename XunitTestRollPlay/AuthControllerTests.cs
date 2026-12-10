@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -132,6 +134,51 @@ namespace XunitTestRollPlay
             var unknownUserResult = Assert.IsType<UnauthorizedObjectResult>(unknownUser);
             Assert.Equal("Forkert brugernavn eller adgangskode", wrongPasswordResult.Value);
             Assert.Equal(wrongPasswordResult.Value, unknownUserResult.Value);
+        }
+
+        [Fact]
+        public void Test_Logout_LoggedInUser_RevokesTheirToken()
+        {
+            // Arrange
+            using var context = TestDb.CreateContext();
+            var tokenService = CreateTokenService();
+            var controller = new AuthController(new UserRepository(context), new PasswordService(), tokenService);
+            controller.Register(new RegisterRequest { Username = "frederik", Password = "hemmeligt123" });
+            var token = LogInAs(controller, "frederik", "hemmeligt123");
+            // Act
+            var result = controller.Logout();
+            // Assert
+            Assert.IsType<NoContentResult>(result);
+            Assert.True(tokenService.IsRevoked(token.Id));
+        }
+
+        [Fact]
+        public void Test_Login_AfterLogout_GivesNewTokenThatIsNotRevoked()
+        {
+            // Arrange
+            using var context = TestDb.CreateContext();
+            var tokenService = CreateTokenService();
+            var controller = new AuthController(new UserRepository(context), new PasswordService(), tokenService);
+            controller.Register(new RegisterRequest { Username = "frederik", Password = "hemmeligt123" });
+            var oldToken = LogInAs(controller, "frederik", "hemmeligt123");
+            controller.Logout();
+            // Act
+            var newToken = LogInAs(controller, "frederik", "hemmeligt123");
+            // Assert
+            Assert.NotEqual(oldToken.Id, newToken.Id);
+            Assert.False(tokenService.IsRevoked(newToken.Id));
+        }
+
+        private static JsonWebToken LogInAs(AuthController controller, string username, string password)
+        {
+            var ok = Assert.IsType<OkObjectResult>(controller.Login(new LoginRequest { Username = username, Password = password }));
+            var body = JsonDocument.Parse(JsonSerializer.Serialize(ok.Value)).RootElement;
+            var token = new JsonWebTokenHandler().ReadJsonWebToken(body.GetProperty("Token").GetString());
+            controller.ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(token.Claims, "Bearer")) }
+            };
+            return token;
         }
 
         private static TokenService CreateTokenService()
