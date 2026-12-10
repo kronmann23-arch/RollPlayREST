@@ -46,6 +46,7 @@ builder.Services.AddScoped(typeof(IRepository<DiceGame>), typeof(DiceGameReposit
 builder.Services.AddScoped(typeof(IRepository<DiceRoll>), typeof(DiceRollRepository));
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddSingleton<PasswordService>();
+builder.Services.AddSingleton<TokenService>();
 
 // CORS: allow the Vue frontend (configured in appsettings.json under Cors:AllowedOrigins)
 const string FrontendCorsPolicy = "Frontend";
