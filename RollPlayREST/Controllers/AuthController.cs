@@ -11,14 +11,19 @@ namespace RollPlayREST.Controllers
     public class AuthController : ControllerBase
     {
         private const string UsernameTakenMessage = "Brugernavnet er allerede taget.";
+        private const string EmptyFieldsMessage = "Brugernavn og adgangskode skal udfyldes.";
+        // The same message for an unknown user and a wrong password, so nobody can tell which usernames exist
+        private const string WrongCredentialsMessage = "Forkert brugernavn eller adgangskode";
 
         private readonly IUserRepository _userRepository;
         private readonly PasswordService _passwordService;
+        private readonly TokenService _tokenService;
 
-        public AuthController(IUserRepository userRepository, PasswordService passwordService)
+        public AuthController(IUserRepository userRepository, PasswordService passwordService, TokenService tokenService)
         {
             _userRepository = userRepository;
             _passwordService = passwordService;
+            _tokenService = tokenService;
         }
 
         // POST api/Auth/register
@@ -29,7 +34,7 @@ namespace RollPlayREST.Controllers
         {
             if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password))
             {
-                return BadRequest("Brugernavn og adgangskode skal udfyldes.");
+                return BadRequest(EmptyFieldsMessage);
             }
 
             string username = request.Username.Trim();
@@ -63,6 +68,31 @@ namespace RollPlayREST.Controllers
                 user.Id,
                 user.Username,
                 Message = "Din profil er oprettet."
+            });
+        }
+
+        // POST api/Auth/login
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [HttpPost("login")]
+        public IActionResult Login([FromBody] LoginRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password))
+            {
+                return BadRequest(EmptyFieldsMessage);
+            }
+
+            var user = _userRepository.GetByUsername(request.Username.Trim());
+            if (user == null || !_passwordService.VerifyPassword(user.PasswordHash, request.Password))
+            {
+                return Unauthorized(WrongCredentialsMessage);
+            }
+
+            return Ok(new
+            {
+                Token = _tokenService.CreateToken(user),
+                user.Username
             });
         }
     }

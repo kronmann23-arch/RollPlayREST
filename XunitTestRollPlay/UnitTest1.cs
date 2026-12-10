@@ -1,6 +1,8 @@
 ﻿using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.JsonWebTokens;
 using RollPlayREST.Controllers;
 using RollPlayREST.Datas;
 using RollPlayREST.Models;
@@ -272,7 +274,7 @@ namespace XunitTestRollPlay
                 .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
                 .Options;
             using var context = new RollPlayDbContext(options);
-            var controller = new AuthController(new UserRepository(context), new PasswordService());
+            var controller = new AuthController(new UserRepository(context), new PasswordService(), CreateTokenService());
             var request = new RegisterRequest { Username = "frederik", Password = "hemmeligt123" };
 
             // Act
@@ -296,7 +298,7 @@ namespace XunitTestRollPlay
                 .Options;
             using var context = new RollPlayDbContext(options);
             var passwordService = new PasswordService();
-            var controller = new AuthController(new UserRepository(context), passwordService);
+            var controller = new AuthController(new UserRepository(context), passwordService, CreateTokenService());
             var request = new RegisterRequest { Username = "frederik", Password = "hemmeligt123" };
 
             // Act
@@ -316,7 +318,7 @@ namespace XunitTestRollPlay
                 .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
                 .Options;
             using var context = new RollPlayDbContext(options);
-            var controller = new AuthController(new UserRepository(context), new PasswordService());
+            var controller = new AuthController(new UserRepository(context), new PasswordService(), CreateTokenService());
             controller.Register(new RegisterRequest { Username = "frederik", Password = "hemmeligt123" });
 
             // Act
@@ -342,7 +344,7 @@ namespace XunitTestRollPlay
                 .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
                 .Options;
             using var context = new RollPlayDbContext(options);
-            var controller = new AuthController(new UserRepository(context), new PasswordService());
+            var controller = new AuthController(new UserRepository(context), new PasswordService(), CreateTokenService());
             var request = new RegisterRequest { Username = username!, Password = password! };
 
             // Act
@@ -362,7 +364,7 @@ namespace XunitTestRollPlay
                 .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
                 .Options;
             using var context = new RollPlayDbContext(options);
-            var controller = new AuthController(new UserRepository(context), new PasswordService());
+            var controller = new AuthController(new UserRepository(context), new PasswordService(), CreateTokenService());
             var request = new RegisterRequest
             {
                 Username = new string('a', User.UsernameMaxLength + 1),
@@ -375,6 +377,65 @@ namespace XunitTestRollPlay
             // Assert
             Assert.IsType<BadRequestObjectResult>(result);
             Assert.Empty(context.Users);
+        }
+
+        [Fact]
+        public void Test_Login_CorrectCredentials_ReturnsOkWithTokenForUser()
+        {
+            // Arrange
+            var options = new DbContextOptionsBuilder<RollPlayDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            using var context = new RollPlayDbContext(options);
+            var controller = new AuthController(new UserRepository(context), new PasswordService(), CreateTokenService());
+            controller.Register(new RegisterRequest { Username = "frederik", Password = "hemmeligt123" });
+
+            // Act
+            var result = controller.Login(new LoginRequest { Username = "frederik", Password = "hemmeligt123" });
+
+            // Assert
+            var ok = Assert.IsType<OkObjectResult>(result);
+            var body = JsonDocument.Parse(JsonSerializer.Serialize(ok.Value)).RootElement;
+            string? token = body.GetProperty("Token").GetString();
+            Assert.False(string.IsNullOrWhiteSpace(token));
+            var jwt = new JsonWebTokenHandler().ReadJsonWebToken(token);
+            Assert.Contains(jwt.Claims, claim => claim.Value == "frederik");
+        }
+
+        [Fact]
+        public void Test_Login_WrongPasswordAndUnknownUser_GiveSameUnauthorizedMessage()
+        {
+            // Arrange
+            var options = new DbContextOptionsBuilder<RollPlayDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            using var context = new RollPlayDbContext(options);
+            var controller = new AuthController(new UserRepository(context), new PasswordService(), CreateTokenService());
+            controller.Register(new RegisterRequest { Username = "frederik", Password = "hemmeligt123" });
+
+            // Act
+            var wrongPassword = controller.Login(new LoginRequest { Username = "frederik", Password = "forkert123" });
+            var unknownUser = controller.Login(new LoginRequest { Username = "ukendt", Password = "hemmeligt123" });
+
+            // Assert: the same answer for both, so nobody can tell which usernames exist
+            var wrongPasswordResult = Assert.IsType<UnauthorizedObjectResult>(wrongPassword);
+            var unknownUserResult = Assert.IsType<UnauthorizedObjectResult>(unknownUser);
+            Assert.Equal("Forkert brugernavn eller adgangskode", wrongPasswordResult.Value);
+            Assert.Equal(wrongPasswordResult.Value, unknownUserResult.Value);
+        }
+
+        // Login needs a token service; tests use a fixed key of at least 32 characters (HS256 needs 256 bits)
+        private static TokenService CreateTokenService()
+        {
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Jwt:Key"] = "test-key-that-is-at-least-32-characters-long",
+                    ["Jwt:Issuer"] = "RollPlayREST-test",
+                    ["Jwt:Audience"] = "RollPlayREST-test"
+                })
+                .Build();
+            return new TokenService(configuration);
         }
 
         [Fact]
