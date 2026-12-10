@@ -3,6 +3,13 @@ on:
   push:
     branches:
     - master
+    # A push that only changes these files doesn't build or deploy
+    paths-ignore:
+    - '**.md'
+    - '.gitignore'
+    - '.gitattributes'
+  # "Run workflow" button in the Actions tab, for deploying by hand
+  workflow_dispatch:
 permissions:
   id-token: write
   contents: read
