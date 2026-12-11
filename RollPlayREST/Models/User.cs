@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 
 namespace RollPlayREST.Models
@@ -16,6 +17,7 @@ namespace RollPlayREST.Models
 
         // Hashed with PasswordHasher<User>; the plain password is never stored
         [Required]
+        [JsonIgnore]
         public string PasswordHash { get; set; } = string.Empty;
 
         public override string ToString()

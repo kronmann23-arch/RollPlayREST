@@ -94,6 +94,33 @@ namespace XunitTestRollPlay
         }
 
         [Fact]
+        public void Test_Get_ReturnsPlayersByPlayerNumberInTheOrderTheyWereAdded()
+        {
+            // Arrange
+            var options = TestDb.CreateOptions();
+            int gameId;
+            using (var context = new RollPlayDbContext(options))
+            {
+                var anna = TestUsers.Add(context, "anna");
+                var bo = TestUsers.Add(context, "bo");
+                var creator = TestUsers.Add(context, "frederik");
+                gameId = new DiceGameRepository(context).Add(new DiceGame { Players = [creator, bo, anna] }).Id;
+            }
+
+            // Act
+            using (var context = new RollPlayDbContext(options))
+            {
+                var game = new DiceGameRepository(context).Get(gameId);
+
+                // Assert
+                Assert.Equal(["frederik", "bo", "anna"], game!.Players.Select(p => p.Username));
+                Assert.Equal([1, 2, 3], game.GamePlayers
+                    .OrderBy(gp => game.Players.FindIndex(p => p.Id == gp.UserId))
+                    .Select(gp => gp.PlayerNumber));
+            }
+        }
+
+        [Fact]
         public void Test_SameUser_InTwoGames_StaysInBoth()
         {
             var options = TestDb.CreateOptions();
