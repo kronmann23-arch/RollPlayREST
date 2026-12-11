@@ -14,6 +14,7 @@ namespace RollPlayREST.Models
         public List<GamePlayer> GamePlayers { get; set; } = new();
         public List<Dice> NumberOfDice { get; set; } = new();
         public DateTime CreatedAt { get; set; }
+        public DateTime? StoppedAt { get; set; }
 
         [NotMapped]
         public List<int> PlayerIds { get; set; } = new();

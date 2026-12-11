@@ -41,6 +41,11 @@ namespace RollPlayREST.Controllers
                 return BadRequest("Spillet findes ikke.");
             }
 
+            if (game.StoppedAt != null)
+            {
+                return BadRequest("Spillet er stoppet.");
+            }
+
             int playerCount = game.Players.Count > 0 ? game.Players.Count : 2;
             if (value.PlayerNumber < 1 || value.PlayerNumber > playerCount)
             {

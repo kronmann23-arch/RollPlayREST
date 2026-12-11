@@ -37,6 +37,10 @@ namespace RollPlayREST.Datas
                         j.HasIndex(gp => new { gp.DiceGameId, gp.PlayerNumber }).IsUnique();
                     });
 
+            modelBuilder.Entity<DiceGame>()
+                .Property(g => g.StoppedAt)
+                .HasConversion(v => v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
+
             modelBuilder.Entity<CompletedGame>(c =>
             {
                 c.HasIndex(g => g.DiceGameId).IsUnique();
