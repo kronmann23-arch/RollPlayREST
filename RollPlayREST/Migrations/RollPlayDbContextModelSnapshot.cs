@@ -69,9 +69,6 @@ namespace RollPlayREST.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("CurrentplayerId")
-                        .HasColumnType("int");
-
                     b.HasKey("Id");
 
                     b.ToTable("DiceGame");

@@ -1,4 +1,7 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.JsonWebTokens;
 using RollPlayREST.Models;
 using RollPlayREST.Repositories;
 
@@ -11,9 +14,11 @@ namespace RollPlayREST.Controllers
     public class DiceGameController : ControllerBase
     {
         private readonly IRepository<DiceGame> _repository;
-        public DiceGameController(IRepository<DiceGame> repository)
+        private readonly IUserRepository _userRepository;
+        public DiceGameController(IRepository<DiceGame> repository, IUserRepository userRepository)
         {
             _repository = repository;
+            _userRepository = userRepository;
         }
         // GET: api/<DiceGameController>
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -47,9 +52,34 @@ namespace RollPlayREST.Controllers
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
 
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [Authorize]
         [HttpPost]
         public ActionResult<DiceGame> Post([FromBody] DiceGame value)
         {
+            if (!int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out int creatorId)
+                || _userRepository.Get(creatorId) is not User creator)
+            {
+                return Unauthorized("Du skal være logget ind for at oprette et spil.");
+            }
+
+            var otherPlayerIds = value.PlayerIds.Distinct().Where(id => id != creator.Id).ToList();
+            if (otherPlayerIds.Count == 0)
+            {
+                return BadRequest("Tilføj mindst én anden spiller til spillet.");
+            }
+
+            var players = new List<User> { creator };
+            foreach (int playerId in otherPlayerIds)
+            {
+                if (_userRepository.Get(playerId) is not User player)
+                {
+                    return BadRequest("En af de valgte spillere findes ikke.");
+                }
+                players.Add(player);
+            }
+            value.Players = players;
+
             try
             {
                 _repository.Add(value);
