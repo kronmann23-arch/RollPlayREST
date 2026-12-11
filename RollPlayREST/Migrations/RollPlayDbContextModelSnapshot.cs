@@ -22,6 +22,33 @@ namespace RollPlayREST.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("RollPlayREST.Models.CompletedGame", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DiceGameId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("WinnerUserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiceGameId")
+                        .IsUnique();
+
+                    b.HasIndex("WinnerUserId");
+
+                    b.ToTable("CompletedGames");
+                });
+
             modelBuilder.Entity("RollPlayREST.Models.Dice", b =>
                 {
                     b.Property<int>("Id")
@@ -84,6 +111,35 @@ namespace RollPlayREST.Migrations
                     b.ToTable("DiceRolls");
                 });
 
+            modelBuilder.Entity("RollPlayREST.Models.GameParticipantResult", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompletedGameId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PlayerNumber")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompletedGameId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("GameParticipantResults");
+                });
+
             modelBuilder.Entity("RollPlayREST.Models.GamePlayer", b =>
                 {
                     b.Property<int>("DiceGameId")
@@ -130,11 +186,44 @@ namespace RollPlayREST.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("RollPlayREST.Models.CompletedGame", b =>
+                {
+                    b.HasOne("RollPlayREST.Models.DiceGame", null)
+                        .WithMany()
+                        .HasForeignKey("DiceGameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RollPlayREST.Models.User", "Winner")
+                        .WithMany()
+                        .HasForeignKey("WinnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Winner");
+                });
+
             modelBuilder.Entity("RollPlayREST.Models.Dice", b =>
                 {
                     b.HasOne("RollPlayREST.Models.DiceGame", null)
                         .WithMany("NumberOfDice")
                         .HasForeignKey("DiceGameId");
+                });
+
+            modelBuilder.Entity("RollPlayREST.Models.GameParticipantResult", b =>
+                {
+                    b.HasOne("RollPlayREST.Models.CompletedGame", null)
+                        .WithMany("Results")
+                        .HasForeignKey("CompletedGameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RollPlayREST.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("RollPlayREST.Models.GamePlayer", b =>
@@ -150,6 +239,11 @@ namespace RollPlayREST.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("RollPlayREST.Models.CompletedGame", b =>
+                {
+                    b.Navigation("Results");
                 });
 
             modelBuilder.Entity("RollPlayREST.Models.DiceGame", b =>

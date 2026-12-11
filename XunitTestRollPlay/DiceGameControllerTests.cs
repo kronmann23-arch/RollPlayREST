@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
 using RollPlayREST.Controllers;
 using RollPlayREST.Models;
@@ -15,7 +16,7 @@ namespace XunitTestRollPlay
             using var context = TestDb.CreateContext();
             var creator = TestUsers.Add(context, "frederik");
             var friend = TestUsers.Add(context, "anna");
-            var controller = new DiceGameController(new DiceGameRepository(context), new UserRepository(context));
+            var controller = new DiceGameController(new DiceGameRepository(context), new UserRepository(context), new CompletedGameRepository(context));
             TestUsers.LogIn(controller, creator);
             var game = new DiceGame { NumberOfDice = [new Dice { Sides = 6 }], PlayerIds = [friend.Id, friend.Id, creator.Id] };
             // Act
@@ -28,13 +29,55 @@ namespace XunitTestRollPlay
         }
 
         [Fact]
+        public void Test_PostResult_SavesScoresAndWinnerOnlyOnce()
+        {
+            // Arrange
+            using var context = TestDb.CreateContext();
+            var creator = TestUsers.Add(context, "frederik");
+            var friend = TestUsers.Add(context, "anna");
+            var game = new DiceGameRepository(context).Add(new DiceGame { Players = [creator, friend] });
+            var controller = new DiceGameController(new DiceGameRepository(context), new UserRepository(context), new CompletedGameRepository(context));
+            TestUsers.LogIn(controller, creator);
+            var result = new GameResultRequest { Scores = [new PlayerScore { PlayerNumber = 1, Score = 12 }, new PlayerScore { PlayerNumber = 2, Score = 30 }] };
+            // Act
+            var first = controller.PostResult(game.Id, result);
+            var second = controller.PostResult(game.Id, result);
+            // Assert
+            Assert.IsType<CreatedResult>(first);
+            Assert.IsType<ConflictObjectResult>(second);
+            var saved = Assert.Single(context.CompletedGames.Include(c => c.Results));
+            Assert.Equal(game.Id, saved.DiceGameId);
+            Assert.Equal(friend.Id, saved.WinnerUserId);
+            Assert.Equal([(creator.Id, 1, 12), (friend.Id, 2, 30)],
+                saved.Results.OrderBy(r => r.PlayerNumber).Select(r => (r.UserId, r.PlayerNumber, r.Score)));
+        }
+
+        [Fact]
+        public void Test_PostResult_ScoresNotMatchingThePlayers_ReturnsBadRequestAndIsNotSaved()
+        {
+            // Arrange
+            using var context = TestDb.CreateContext();
+            var creator = TestUsers.Add(context, "frederik");
+            var friend = TestUsers.Add(context, "anna");
+            var game = new DiceGameRepository(context).Add(new DiceGame { Players = [creator, friend] });
+            var controller = new DiceGameController(new DiceGameRepository(context), new UserRepository(context), new CompletedGameRepository(context));
+            TestUsers.LogIn(controller, creator);
+            var result = new GameResultRequest { Scores = [new PlayerScore { PlayerNumber = 1, Score = 12 }, new PlayerScore { PlayerNumber = 3, Score = 30 }] };
+            // Act
+            var response = controller.PostResult(game.Id, result);
+            // Assert
+            Assert.IsType<BadRequestObjectResult>(response);
+            Assert.Empty(context.CompletedGames);
+        }
+
+        [Fact]
         public void Test_Post_MoreThanFourPlayers_ReturnsBadRequestAndIsNotSaved()
         {
             // Arrange
             using var context = TestDb.CreateContext();
             var creator = TestUsers.Add(context, "frederik");
             var others = new[] { "anna", "bo", "carl", "dorte" }.Select(name => TestUsers.Add(context, name).Id).ToList();
-            var controller = new DiceGameController(new DiceGameRepository(context), new UserRepository(context));
+            var controller = new DiceGameController(new DiceGameRepository(context), new UserRepository(context), new CompletedGameRepository(context));
             TestUsers.LogIn(controller, creator);
             var game = new DiceGame { NumberOfDice = [new Dice { Sides = 6 }], PlayerIds = others };
             // Act
@@ -53,7 +96,7 @@ namespace XunitTestRollPlay
             // Arrange
             using var context = TestDb.CreateContext();
             var creator = TestUsers.Add(context, "frederik");
-            var controller = new DiceGameController(new DiceGameRepository(context), new UserRepository(context));
+            var controller = new DiceGameController(new DiceGameRepository(context), new UserRepository(context), new CompletedGameRepository(context));
             TestUsers.LogIn(controller, creator);
             var game = new DiceGame { NumberOfDice = [new Dice { Sides = 6 }], PlayerIds = creatorPicksThemself ? [creator.Id] : [] };
             // Act

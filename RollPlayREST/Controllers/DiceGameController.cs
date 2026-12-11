@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
 using RollPlayREST.Models;
 using RollPlayREST.Repositories;
@@ -15,10 +16,12 @@ namespace RollPlayREST.Controllers
     {
         private readonly IRepository<DiceGame> _repository;
         private readonly IUserRepository _userRepository;
-        public DiceGameController(IRepository<DiceGame> repository, IUserRepository userRepository)
+        private readonly ICompletedGameRepository _completedGames;
+        public DiceGameController(IRepository<DiceGame> repository, IUserRepository userRepository, ICompletedGameRepository completedGames)
         {
             _repository = repository;
             _userRepository = userRepository;
+            _completedGames = completedGames;
         }
         // GET: api/<DiceGameController>
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -96,6 +99,70 @@ namespace RollPlayREST.Controllers
 
                 
             }
+        }
+
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [Authorize]
+        [HttpPost("{id}/result")]
+        public IActionResult PostResult(int id, [FromBody] GameResultRequest request)
+        {
+            if (_repository.Get(id) is not DiceGame game)
+            {
+                return NotFound();
+            }
+
+            int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out int callerId);
+            if (!game.Players.Any(p => p.Id == callerId))
+            {
+                return Forbid();
+            }
+
+            if (_completedGames.ExistsForGame(id))
+            {
+                return Conflict("Resultatet for spillet er allerede gemt.");
+            }
+
+            var userIdByPlayerNumber = game.GamePlayers.ToDictionary(gp => gp.PlayerNumber, gp => gp.UserId);
+            var scores = request.Scores;
+            if (scores.Count != userIdByPlayerNumber.Count
+                || scores.Select(s => s.PlayerNumber).Distinct().Count() != scores.Count
+                || scores.Any(s => !userIdByPlayerNumber.ContainsKey(s.PlayerNumber) || s.Score < 0))
+            {
+                return BadRequest("Der skal være én score for hver spiller i spillet.");
+            }
+
+            int highestScore = scores.Max(s => s.Score);
+            var leaders = scores.Where(s => s.Score == highestScore).ToList();
+            var completedGame = new CompletedGame
+            {
+                DiceGameId = id,
+                CompletedAt = DateTime.UtcNow,
+                WinnerUserId = leaders.Count == 1 ? userIdByPlayerNumber[leaders[0].PlayerNumber] : null,
+                Results = scores.Select(s => new GameParticipantResult
+                {
+                    UserId = userIdByPlayerNumber[s.PlayerNumber],
+                    PlayerNumber = s.PlayerNumber,
+                    Score = s.Score
+                }).ToList()
+            };
+
+            try
+            {
+                _completedGames.Add(completedGame);
+            }
+            catch (DbUpdateException)
+            {
+                return Conflict("Resultatet for spillet er allerede gemt.");
+            }
+
+            completedGame.Winner = game.Players.FirstOrDefault(p => p.Id == completedGame.WinnerUserId);
+            completedGame.Results.ForEach(r => r.User = game.Players.First(p => p.Id == r.UserId));
+            return Created($"api/Users/{game.Players.First(p => p.Id == callerId).Username}/history", GameHistoryEntry.From(completedGame));
         }
 
         // PUT api/<DiceGameController>/5
