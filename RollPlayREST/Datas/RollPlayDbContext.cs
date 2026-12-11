@@ -15,6 +15,8 @@ namespace RollPlayREST.Datas
         public DbSet<User> Users { get; set; } = null!;
         public DbSet<DiceGame> DiceGames { get; set; } = null!;
         public DbSet<DiceRoll> DiceRolls { get; set; } = null!;
+        public DbSet<CompletedGame> CompletedGames { get; set; } = null!;
+        public DbSet<GameParticipantResult> GameParticipantResults { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -34,6 +36,17 @@ namespace RollPlayREST.Datas
                         j.HasKey(gp => new { gp.DiceGameId, gp.UserId });
                         j.HasIndex(gp => new { gp.DiceGameId, gp.PlayerNumber }).IsUnique();
                     });
+
+            modelBuilder.Entity<CompletedGame>(c =>
+            {
+                c.HasIndex(g => g.DiceGameId).IsUnique();
+                c.HasOne<DiceGame>().WithMany().HasForeignKey(g => g.DiceGameId);
+                c.HasOne(g => g.Winner).WithMany().HasForeignKey(g => g.WinnerUserId).OnDelete(DeleteBehavior.Restrict);
+                c.HasMany(g => g.Results).WithOne().HasForeignKey(r => r.CompletedGameId);
+            });
+
+            modelBuilder.Entity<GameParticipantResult>()
+                .HasOne(r => r.User).WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Restrict);
         }
 
     }

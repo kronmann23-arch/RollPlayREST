@@ -46,6 +46,7 @@ builder.Services.AddDbContext<RollPlayDbContext>(
 builder.Services.AddScoped(typeof(IRepository<DiceGame>), typeof(DiceGameRepository));
 builder.Services.AddScoped(typeof(IRepository<DiceRoll>), typeof(DiceRollRepository));
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<ICompletedGameRepository, CompletedGameRepository>();
 builder.Services.AddSingleton<PasswordService>();
 builder.Services.AddSingleton<TokenService>();
 
