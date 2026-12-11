@@ -165,6 +165,35 @@ namespace RollPlayREST.Controllers
             return Created($"api/Users/{game.Players.First(p => p.Id == callerId).Username}/history", GameHistoryEntry.From(completedGame));
         }
 
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [Authorize]
+        [HttpPost("{id}/stop")]
+        public ActionResult<DiceGame> Stop(int id)
+        {
+            if (_repository.Get(id) is not DiceGame game)
+            {
+                return NotFound();
+            }
+
+            int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out int callerId);
+            if (game.GamePlayers.FirstOrDefault(gp => gp.PlayerNumber == 1)?.UserId != callerId)
+            {
+                return Forbid();
+            }
+
+            if (game.StoppedAt != null)
+            {
+                return Conflict("Spillet er allerede stoppet.");
+            }
+
+            game.StoppedAt = DateTime.UtcNow;
+            return Ok(_repository.Update(id, game));
+        }
+
         // PUT api/<DiceGameController>/5
         [HttpPut("{id}")]
         public void Put(int id, [FromBody] string value)

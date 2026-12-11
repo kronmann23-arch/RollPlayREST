@@ -71,6 +71,47 @@ namespace XunitTestRollPlay
         }
 
         [Fact]
+        public void Test_Stop_ByCreator_StopsTheGameOnceAndRejectsLaterRolls()
+        {
+            // Arrange
+            using var context = TestDb.CreateContext();
+            var creator = TestUsers.Add(context, "frederik");
+            var friend = TestUsers.Add(context, "anna");
+            var game = new DiceGameRepository(context).Add(new DiceGame { Players = [creator, friend], NumberOfDice = [new Dice { Sides = 6 }] });
+            var controller = new DiceGameController(new DiceGameRepository(context), new UserRepository(context), new CompletedGameRepository(context));
+            var rolls = new DiceRollController(new DiceRollRepository(context), new DiceGameRepository(context));
+            TestUsers.LogIn(controller, creator);
+            // Act
+            var first = controller.Stop(game.Id);
+            var second = controller.Stop(game.Id);
+            var roll = rolls.Post(new DiceRoll { DiceGameId = game.Id, PlayerNumber = 1, Value = 3 });
+            // Assert
+            var stopped = Assert.IsType<DiceGame>(Assert.IsType<OkObjectResult>(first.Result).Value);
+            Assert.NotNull(stopped.StoppedAt);
+            Assert.NotNull(context.DiceGame.Single().StoppedAt);
+            Assert.IsType<ConflictObjectResult>(second.Result);
+            Assert.IsType<BadRequestObjectResult>(roll.Result);
+            Assert.Empty(context.DiceRolls);
+        }
+
+        [Fact]
+        public void Test_Stop_ByOtherPlayer_ReturnsForbidAndTheGameGoesOn()
+        {
+            // Arrange
+            using var context = TestDb.CreateContext();
+            var creator = TestUsers.Add(context, "frederik");
+            var friend = TestUsers.Add(context, "anna");
+            var game = new DiceGameRepository(context).Add(new DiceGame { Players = [creator, friend] });
+            var controller = new DiceGameController(new DiceGameRepository(context), new UserRepository(context), new CompletedGameRepository(context));
+            TestUsers.LogIn(controller, friend);
+            // Act
+            var result = controller.Stop(game.Id);
+            // Assert
+            Assert.IsType<ForbidResult>(result.Result);
+            Assert.Null(context.DiceGame.Single().StoppedAt);
+        }
+
+        [Fact]
         public void Test_Post_MoreThanFourPlayers_ReturnsBadRequestAndIsNotSaved()
         {
             // Arrange

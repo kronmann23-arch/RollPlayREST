@@ -57,7 +57,10 @@ namespace RollPlayREST.Repositories
         }
         public DiceGame Update(int id, DiceGame o)
         {
-            throw new NotImplementedException();
+            var game = Get(id) ?? throw new ArgumentException($"DiceGame with id {id} was not found");
+            game.StoppedAt = o.StoppedAt;
+            _context.SaveChanges();
+            return game;
         }
         public DiceGame Remove(int id)
         {
