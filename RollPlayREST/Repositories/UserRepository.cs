@@ -14,7 +14,7 @@ namespace RollPlayREST.Repositories
 
         public User? Get(int id)
         {
-            throw new NotImplementedException();
+            return _context.Users.Find(id);
         }
 
         public User? GetByUsername(string username)
