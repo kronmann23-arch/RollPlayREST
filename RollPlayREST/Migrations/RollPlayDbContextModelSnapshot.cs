@@ -22,21 +22,6 @@ namespace RollPlayREST.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("DiceGameUser", b =>
-                {
-                    b.Property<int>("DiceGameId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PlayersId")
-                        .HasColumnType("int");
-
-                    b.HasKey("DiceGameId", "PlayersId");
-
-                    b.HasIndex("PlayersId");
-
-                    b.ToTable("DiceGameUser");
-                });
-
             modelBuilder.Entity("RollPlayREST.Models.Dice", b =>
                 {
                     b.Property<int>("Id")
@@ -99,6 +84,27 @@ namespace RollPlayREST.Migrations
                     b.ToTable("DiceRolls");
                 });
 
+            modelBuilder.Entity("RollPlayREST.Models.GamePlayer", b =>
+                {
+                    b.Property<int>("DiceGameId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PlayerNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("DiceGameId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("DiceGameId", "PlayerNumber")
+                        .IsUnique();
+
+                    b.ToTable("GamePlayers", (string)null);
+                });
+
             modelBuilder.Entity("RollPlayREST.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -124,21 +130,6 @@ namespace RollPlayREST.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("DiceGameUser", b =>
-                {
-                    b.HasOne("RollPlayREST.Models.DiceGame", null)
-                        .WithMany()
-                        .HasForeignKey("DiceGameId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("RollPlayREST.Models.User", null)
-                        .WithMany()
-                        .HasForeignKey("PlayersId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("RollPlayREST.Models.Dice", b =>
                 {
                     b.HasOne("RollPlayREST.Models.DiceGame", null)
@@ -146,8 +137,25 @@ namespace RollPlayREST.Migrations
                         .HasForeignKey("DiceGameId");
                 });
 
+            modelBuilder.Entity("RollPlayREST.Models.GamePlayer", b =>
+                {
+                    b.HasOne("RollPlayREST.Models.DiceGame", null)
+                        .WithMany("GamePlayers")
+                        .HasForeignKey("DiceGameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RollPlayREST.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RollPlayREST.Models.DiceGame", b =>
                 {
+                    b.Navigation("GamePlayers");
+
                     b.Navigation("NumberOfDice");
                 });
 #pragma warning restore 612, 618

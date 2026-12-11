@@ -68,6 +68,10 @@ namespace RollPlayREST.Controllers
             {
                 return BadRequest("Tilføj mindst én anden spiller til spillet.");
             }
+            if (otherPlayerIds.Count + 1 > DiceGame.MaxPlayers)
+            {
+                return BadRequest($"Et spil kan højst have {DiceGame.MaxPlayers} spillere.");
+            }
 
             var players = new List<User> { creator };
             foreach (int playerId in otherPlayerIds)

@@ -24,7 +24,16 @@ namespace RollPlayREST.Datas
             // stores the link in a join table instead of a DiceGameId column on Users
             modelBuilder.Entity<DiceGame>()
                 .HasMany(g => g.Players)
-                .WithMany();
+                .WithMany()
+                .UsingEntity<GamePlayer>(
+                    r => r.HasOne<User>().WithMany().HasForeignKey(gp => gp.UserId),
+                    l => l.HasOne<DiceGame>().WithMany(g => g.GamePlayers).HasForeignKey(gp => gp.DiceGameId),
+                    j =>
+                    {
+                        j.ToTable("GamePlayers");
+                        j.HasKey(gp => new { gp.DiceGameId, gp.UserId });
+                        j.HasIndex(gp => new { gp.DiceGameId, gp.PlayerNumber }).IsUnique();
+                    });
         }
 
     }
